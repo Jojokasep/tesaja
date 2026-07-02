@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZIP → GitHub Auto Extract & Upload</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg: #080c14;
+            --card: #0f1623;
+            --border: #1a2438;
+            --border-hi: #2a3a54;
+            --fg: #e2e8f0;
+            --muted: #5a6a82;
+            --accent: #00e68a;
+            --accent-dim: rgba(0,230,138,0.1);
+            --accent-glow: rgba(0,230,138,0.25);
+            --extract: #f59e0b;
+            --extract-dim: rgba(245,158,11,0.1);
+            --extract-glow: rgba(245,158,11,0.25);
+            --danger: #ef4444;
+            --info: #38bdf8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .bg-grid {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(0,230,138,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,230,138,0.025) 1px, transparent 1px);
+            background-size: 56px 56px;
+        }
+        .blob {
+            position: fixed; border-radius: 50%; filter: blur(130px);
+            pointer-events: none; z-index: 0;
+            animation: blobF 14s ease-in-out infinite alternate;
+        }
+        .b1 { width: 500px; height: 500px; background: rgba(0,230,138,0.055); top: -120px; left: -100px; }
+        .b2 { width: 420px; height: 420px; background: rgba(245,158,11,0.04); bottom: -100px; right: -80px; animation-delay: -7s; }
+        .b3 { width: 300px; height: 300px; background: rgba(56,189,248,0.035); top: 40%; right: 15%; animation-delay: -3s; }
+        @keyframes blobF {
+            0% { transform: translate(0,0) scale(1); }
+            100% { transform: translate(35px,-25px) scale(1.08); }
+        }
+
+        .input-field {
+            background: var(--bg); border: 1px solid var(--border); color: var(--fg);
+            padding: 10px 14px; border-radius: 8px; font-family: inherit;
+            font-size: 14px; transition: border-color .2s, box-shadow .2s; width: 100%;
+        }
+        .input-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+        .input-field::placeholder { color: var(--muted); }
+
+        .btn {
+            font-family: inherit; font-size: 14px; border: none; cursor: pointer;
+            border-radius: 10px; padding: 12px 24px; font-weight: 600;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            transition: all .2s; width: 100%;
+        }
+        .btn:disabled { opacity: .35; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+        .btn-extract {
+            background: var(--extract); color: #0a0e17;
+        }
+        .btn-extract:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 28px var(--extract-glow); }
+        .btn-upload {
+            background: var(--accent); color: #0a0e17;
+        }
+        .btn-upload:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 28px var(--accent-glow); }
+        .btn-ghost {
+            background: transparent; color: var(--fg); border: 1px solid var(--border);
+            padding: 9px 16px; font-weight: 500; font-size: 13px; border-radius: 8px;
+        }
+        .btn-ghost:hover { border-color: var(--border-hi); background: rgba(255,255,255,.03); }
+
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 22px; position: relative;
+        }
+
+        /* Drop zone */
+        .drop-zone {
+            border: 2px dashed var(--border-hi); border-radius: 12px;
+            padding: 36px 20px; text-align: center; cursor: pointer;
+            transition: all .3s; position: relative; overflow: hidden;
+        }
+        .drop-zone::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at center, var(--accent-dim), transparent 70%);
+            opacity: 0; transition: opacity .3s;
+        }
+        .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(0,230,138,.03); }
+        .drop-zone:hover::before, .drop-zone.drag-over::before { opacity: 1; }
+
+        /* Tree */
+        .tree-item {
+            display: flex; align-items: center; gap: 8px; padding: 4px 8px;
+            border-radius: 5px; font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px; transition: background .15s; cursor: default; white-space: nowrap;
+        }
+        .tree-item:hover { background: rgba(255,255,255,.035); }
+        .tree-item .ic { width: 18px; text-align: center; flex-shrink: 0; }
+        .tree-item .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+        .tree-item .sz { color: var(--muted); font-size: 11px; flex-shrink: 0; min-width: 55px; text-align: right; }
+        .tree-line { color: var(--border-hi); font-family: 'JetBrains Mono', monospace; user-select: none; }
+
+        /* Log */
+        .log-box {
+            background: #050810; border: 1px solid var(--border); border-radius: 10px;
+            padding: 14px; max-height: 380px; overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.85;
+        }
+        .log-box::-webkit-scrollbar { width: 5px; }
+        .log-box::-webkit-scrollbar-track { background: transparent; }
+        .log-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .log-ok { color: var(--accent); } .log-err { color: var(--danger); }
+        .log-warn { color: var(--extract); } .log-info { color: var(--info); } .log-dim { color: var(--muted); }
+
+        /* Progress */
+        .prog-track { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+        .prog-fill { height: 100%; border-radius: 3px; transition: width .3s ease; width: 0%; }
+        .prog-fill.extract { background: linear-gradient(90deg, var(--extract), #fbbf24); }
+        .prog-fill.upload { background: linear-gradient(90deg, var(--accent), #38bdf8); }
+
+        /* Toast */
+        .toast-wrap { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast {
+            pointer-events: auto; background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 13px 16px; font-size: 13px;
+            display: flex; align-items: center; gap: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,.5); animation: tIn .35s ease; max-width: 370px;
+        }
+        .toast.out { animation: tOut .3s ease forwards; }
+        @keyframes tIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes tOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(110%); opacity: 0; } }
+
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px;
+            font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+        }
+        .badge-ok { background: rgba(0,230,138,.12); color: var(--accent); }
+        .badge-err { background: rgba(239,68,68,.12); color: var(--danger); }
+        .badge-warn { background: rgba(245,158,11,.12); color: var(--extract); }
+        .badge-info { background: rgba(56,189,248,.12); color: var(--info); }
+
+        .step-n {
+            width: 32px; height: 32px; border-radius: 8px; display: flex;
+            align-items: center; justify-content: center; font-weight: 700;
+            font-size: 14px; flex-shrink: 0; background: var(--border); color: var(--muted); transition: all .3s;
+        }
+        .step-n.on { background: var(--accent); color: #0a0e17; box-shadow: 0 0 16px var(--accent-glow); }
+        .step-n.done { background: rgba(0,230,138,.13); color: var(--accent); }
+
+        .stat-c { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+        .stat-c .v { font-size: 26px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+        .stat-c .l { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+        .file-strip {
+            background: linear-gradient(135deg, rgba(245,158,11,.08), rgba(0,230,138,.04));
+            border: 1px solid rgba(245,158,11,.15); border-radius: 10px;
+            padding: 14px 18px; display: flex; align-items: center; gap: 14px;
+        }
+
+        .label-t { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; display: block; }
+        a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+
+        .fade-up { opacity: 0; transform: translateY(18px); animation: fu .5s ease forwards; }
+        @keyframes fu { to { opacity: 1; transform: translateY(0); } }
+
+        /* Extracted state glow */
+        .extracted-glow {
+            box-shadow: 0 0 30px rgba(245,158,11,.08), inset 0 0 30px rgba(245,158,11,.03);
+            border-color: rgba(245,158,11,.25) !important;
+        }
+
+        @media (max-width: 860px) {
+            .mgrid { grid-template-columns: 1fr !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="toast-wrap" id="toastWrap"></div>
+
+    <div style="position:relative;z-index:1;">
+        <!-- Header -->
+        <header style="border-bottom:1px solid var(--border);background:rgba(8,12,20,.85);backdrop-filter:blur(16px);position:sticky;top:0;z-index:50;">
+            <div style="max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:38px;height:38px;background:linear-gradient(135deg,var(--extract),var(--accent));border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                        <i class="fa-solid fa-bolt" style="font-size:18px;color:#0a0e17;"></i>
+                    </div>
+                    <div>
+                        <h1 style="font-size:17px;font-weight:700;letter-spacing:-.4px;">ZIP to GitHub</h1>
+                        <p style="font-size:10.5px;color:var(--muted);margin-top:1px;">Ekstrak otomatis & upload sesuai struktur</p>
+                    </div>
+                </div>
+                <span class="badge badge-info" id="hBadge"><i class="fa-solid fa-circle" style="font-size:5px;"></i> Siap</span>
+            </div>
+        </header>
+
+        <main style="max-width:1200px;margin:0 auto;padding:28px 24px 80px;">
+            <!-- Steps -->
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="step-n on" id="s1">1</div>
+                    <span style="font-size:13px;font-weight:500;" id="s1t">Autentikasi</span>
+                </div>
+                <div style="width:36px;height:1px;background:var(--border);"></div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="step-n" id="s2">2</div>
+                    <span style="font-size:13px;font-weight:500;color:var(--muted);" id="s2t">Ekstrak ZIP</span>
+                </div>
+                <div style="width:36px;height:1px;background:var(--border);"></div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="step-n" id="s3">3</div>
+                    <span style="font-size:13px;font-weight:500;color:var(--muted);" id="s3t">Upload</span>
+                </div>
+            </div>
+
+            <!-- Grid -->
+            <div class="mgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:22px;">
+
+                <!-- Kiri -->
+                <div style="display:flex;flex-direction:column;gap:18px;">
+
+                    <!-- Token -->
+                    <div class="card fade-up" style="animation-delay:.05s;">
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:18px;">
+                            <i class="fa-solid fa-key" style="color:var(--accent);font-size:15px;"></i>
+                            <h2 style="font-size:15px;font-weight:600;">Personal Access Token</h2>
+                        </div>
+                        <label class="label-t" for="tkn">GitHub PAT (scope: repo)</label>
+                        <div style="position:relative;">
+                            <input type="password" id="tkn" class="input-field" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" style="padding-right:42px;" autocomplete="off">
+                            <button id="togTkn" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;" aria-label="Toggle token">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                        <p style="font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.6;">
+                            <i class="fa-solid fa-circle-info" style="margin-right:3px;"></i>
+                            Buat di <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener">github.com/settings/tokens/new</a> — centang <code style="background:var(--bg);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:10.5px;">repo</code>.
+                        </p>
+                        <button class="btn btn-ghost" id="verBtn" style="margin-top:12px;">
+                            <i class="fa-solid fa-shield-halved"></i> Verifikasi Token
+                        </button>
+                        <div id="verRes" style="margin-top:9px;display:none;"></div>
+                    </div>
+
+                    <!-- Target -->
+                    <div class="card fade-up" style="animation-delay:.12s;">
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:18px;">
+                            <i class="fa-solid fa-diagram-project" style="color:var(--info);font-size:15px;"></i>
+                            <h2 style="font-size:15px;font-weight:600;">Target Repository</h2>
+                        </div>
+                        <div style="display:flex;gap:10px;margin-bottom:11px;">
+                            <div style="flex:1;">
+                                <label class="label-t" for="ownIn">Owner / Org</label>
+                                <input type="text" id="ownIn" class="input-field" placeholder="username">
+                            </div>
+                            <div style="flex:1.4;">
+                                <label class="label-t" for="repIn">Repository</label>
+                                <input type="text" id="repIn" class="input-field" placeholder="nama-repo">
+                            </div>
+                        </div>
+                        <label class="label-t" for="brIn">Branch</label>
+                        <input type="text" id="brIn" class="input-field" placeholder="main" value="main" style="margin-bottom:11px;">
+                        <label class="label-t" for="pthIn">Path tujuan (opsional)</label>
+                        <input type="text" id="pthIn" class="input-field" placeholder="Misal: src/app (kosongkan = root)">
+                        <p style="font-size:11.5px;color:var(--muted);margin-top:7px;">Struktur folder di dalam ZIP dipertahankan di dalam path ini.</p>
+
+                        <button class="btn btn-ghost" id="loadRep" style="margin-top:12px;">
+                            <i class="fa-solid fa-list"></i> Muat Daftar Repository
+                        </button>
+                        <div id="repList" style="margin-top:9px;display:none;">
+                            <select id="repSel" class="input-field" style="cursor:pointer;">
+                                <option value="">-- Pilih Repository --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- ZIP + Ekstrak -->
+                    <div class="card fade-up" id="zipCard" style="animation-delay:.2s;">
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:18px;">
+                            <i class="fa-solid fa-file-zipper" style="color:var(--extract);font-size:15px;"></i>
+                            <h2 style="font-size:15px;font-weight:600;">File ZIP</h2>
+                        </div>
+
+                        <div class="drop-zone" id="dz" role="button" tabindex="0" aria-label="Pilih atau seret file ZIP">
+                            <input type="file" id="fIn" accept=".zip" style="display:none;">
+                            <div id="dzC">
+                                <i class="fa-solid fa-cloud-arrow-up" style="font-size:34px;color:var(--muted);margin-bottom:10px;display:block;"></i>
+                                <p style="font-size:14px;font-weight:500;margin-bottom:3px;">Seret file ZIP ke sini</p>
+                                <p style="font-size:12.5px;color:var(--muted);">atau klik untuk memilih</p>
+                            </div>
+                            <div id="fInfo" style="display:none;"></div>
+                        </div>
+
+                        <!-- Tombol EKSTRAK -->
+                        <button class="btn btn-extract" id="extBtn" disabled style="margin-top:14px;">
+                            <i class="fa-solid fa-box-open"></i> Ekstrak File ZIP
+                        </button>
+
+                        <div id="statsC" style="display:none;margin-top:14px;">
+                            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;">
+                                <div class="stat-c"><div class="v" id="stF">0</div><div class="l">File</div></div>
+                                <div class="stat-c"><div class="v" id="stD">0</div><div class="l">Folder</div></div>
+                                <div class="stat-c"><div class="v" id="stS">0</div><div class="l">Ukuran</div></div>
+                            </div>
+                        </div>
+
+                        <label class="label-t" for="cmIn" style="margin-top:14px;">Commit Message</label>
+                        <input type="text" id="cmIn" class="input-field" placeholder="Upload dari ZIP to GitHub" value="Upload file dari ZIP">
+
+                        <button class="btn btn-upload" id="upBtn" disabled style="margin-top:14px;">
+                            <i class="fa-solid fa-rocket"></i> Upload ke GitHub
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kanan -->
+                <div style="display:flex;flex-direction:column;gap:18px;">
+
+                    <!-- Tree -->
+                    <div class="card fade-up" style="animation-delay:.08s;flex:1;min-height:260px;display:flex;flex-direction:column;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                            <div style="display:flex;align-items:center;gap:9px;">
+                                <i class="fa-solid fa-folder-tree" style="color:#fbbf24;font-size:15px;"></i>
+                                <h2 style="font-size:15px;font-weight:600;">Struktur File</h2>
+                            </div>
+                            <span id="treeCt" style="font-size:11.5px;color:var(--muted);"></span>
+                        </div>
+                        <div id="treeBox" style="flex:1;overflow:auto;max-height:480px;padding-right:6px;">
+                            <div style="text-align:center;padding:50px 20px;color:var(--muted);">
+                                <i class="fa-solid fa-file-circle-question" style="font-size:36px;margin-bottom:10px;display:block;opacity:.25;"></i>
+                                <p style="font-size:13px;">Pilih ZIP lalu klik "Ekstrak File ZIP"</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress -->
+                    <div class="card fade-up" style="animation-delay:.16s;display:none;" id="progCard">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                            <div style="display:flex;align-items:center;gap:9px;">
+                                <i class="fa-solid fa-bars-progress" id="progIcon" style="color:var(--extract);font-size:15px;"></i>
+                                <h2 style="font-size:15px;font-weight:600;" id="progTitle">Progres</h2>
+                            </div>
+                            <span id="progTxt" style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;">0 / 0</span>
+                        </div>
+                        <div class="prog-track" style="margin-bottom:8px;">
+                            <div class="prog-fill extract" id="progBar"></div>
+                        </div>
+                        <p id="progDet" style="font-size:11.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></p>
+                    </div>
+
+                    <!-- Log -->
+                    <div class="card fade-up" style="animation-delay:.24s;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                            <div style="display:flex;align-items:center;gap:9px;">
+                                <i class="fa-solid fa-terminal" style="color:var(--accent);font-size:15px;"></i>
+                                <h2 style="font-size:15px;font-weight:600;">Activity Log</h2>
+                            </div>
+                            <button class="btn btn-ghost" id="clrLog" style="padding:4px 10px;font-size:11px;width:auto;">
+                                <i class="fa-solid fa-eraser"></i> Hapus
+                            </button>
+                        </div>
+                        <div class="log-box" id="logBox">
+                            <div class="log-dim">[sistem] ZIP to GitHub siap. Pilih file ZIP lalu ekstrak.</div>
+                        </div>
+                    </div>
+
+                    <!-- Result -->
+                    <div class="card fade-up" style="animation-delay:.3s;display:none;border-color:rgba(0,230,138,.2);" id="resCard">
+                        <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px;">
+                            <i class="fa-solid fa-circle-check" style="color:var(--accent);font-size:17px;"></i>
+                            <h2 style="font-size:15px;font-weight:600;color:var(--accent);">Upload Selesai</h2>
+                        </div>
+                        <div id="resCt"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+    // ================================================================
+    // State
+    // ================================================================
+    const S = {
+        token: '', ok: false, user: '',
+        owner: '', repo: '', branch: 'main', path: '',
+        zipFile: null, extracted: false,
+        entries: [], folders: new Set(),
+        busy: false, ac: null
+    };
+
+    // ================================================================
+    // Utilitas
+    // ================================================================
+    const $ = id => document.getElementById(id);
+    const fmtSz = b => {
+        if (b === 0) return '0 B';
+        const k = 1024, u = ['B','KB','MB','GB'];
+        const i = Math.floor(Math.log(b) / Math.log(k));
+        return parseFloat((b / Math.pow(k, i)).toFixed(1)) + ' ' + u[i];
+    };
+    const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+    const ab2b64 = buf => {
+        const u = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < u.length; i += 8192) {
+            bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+        }
+        return btoa(bin);
+    };
+
+    // ================================================================
+    // Toast
+    // ================================================================
+    function toast(msg, t = 'info') {
+        const w = $('toastWrap'), el = document.createElement('div');
+        el.className = 'toast';
+        const ic = {
+            success: '<i class="fa-solid fa-circle-check" style="color:var(--accent);font-size:17px;flex-shrink:0;"></i>',
+            error: '<i class="fa-solid fa-circle-xmark" style="color:var(--danger);font-size:17px;flex-shrink:0;"></i>',
+            warn: '<i class="fa-solid fa-triangle-exclamation" style="color:var(--extract);font-size:17px;flex-shrink:0;"></i>',
+            info: '<i class="fa-solid fa-circle-info" style="color:var(--info);font-size:17px;flex-shrink:0;"></i>'
+        };
+        el.innerHTML = `${ic[t]||ic.info}<span style="flex:1;">${esc(msg)}</span>`;
+        w.appendChild(el);
+        setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 4000);
+    }
+
+    // ================================================================
+    // Log
+    // ================================================================
+    function log(m, t = 'dim') {
+        const box = $('logBox'), el = document.createElement('div');
+        el.className = `log-${t}`;
+        const now = new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        el.textContent = `[${now}] ${m}`;
+        box.appendChild(el);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    // ================================================================
+    // Steps & Badge
+    // ================================================================
+    function step(n) {
+        for (let i = 1; i <= 3; i++) {
+            const el = $(`s${i}`), lb = $(`s${i}t`);
+            el.classList.remove('on','done');
+            if (i < n) { el.classList.add('done'); el.innerHTML = '<i class="fa-solid fa-check" style="font-size:12px;"></i>'; lb.style.color = 'var(--accent)'; }
+            else if (i === n) { el.classList.add('on'); el.textContent = i; lb.style.color = 'var(--fg)'; }
+            else { el.textContent = i; lb.style.color = 'var(--muted)'; }
+        }
+    }
+    function badge(txt, t = 'info') {
+        const b = $('hBadge');
+        b.className = `badge badge-${t}`;
+        b.innerHTML = `<i class="fa-solid fa-circle" style="font-size:5px;"></i> ${esc(txt)}`;
+    }
+
+    // ================================================================
+    // Toggle token
+    // ================================================================
+    $('togTkn').onclick = () => {
+        const inp = $('tkn'), ic = $('togTkn').querySelector('i');
+        if (inp.type === 'password') { inp.type = 'text'; ic.className = 'fa-solid fa-eye-slash'; }
+        else { inp.type = 'password'; ic.className = 'fa-solid fa-eye'; }
+    };
+
+    // ================================================================
+    // Verifikasi
+    // ================================================================
+    $('verBtn').onclick = async () => {
+        const tk = $('tkn').value.trim();
+        if (!tk) { toast('Masukkan token.', 'warn'); return; }
+        const btn = $('verBtn'), res = $('verRes');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi...';
+        res.style.display = 'none';
+        try {
+            const r = await fetch('https://api.github.com/user', { headers: { 'Authorization': `Bearer ${tk}` } });
+            if (!r.ok) { const d = await r.json().catch(()=>({})); throw new Error(d.message || `HTTP ${r.status}`); }
+            const u = await r.json();
+            S.token = tk; S.ok = true; S.user = u.login;
+            $('ownIn').value = u.login; S.owner = u.login;
+            res.style.display = 'block';
+            res.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(0,230,138,.07);border:1px solid rgba(0,230,138,.14);border-radius:8px;">
+                <img src="${u.avatar_url}&s=40" style="width:30px;height:30px;border-radius:50%;" alt="">
+                <div><div style="font-size:13px;font-weight:600;">${esc(u.name||u.login)}</div><div style="font-size:11px;color:var(--muted);">@${esc(u.login)}</div></div>
+                <span class="badge badge-ok" style="margin-left:auto;">Valid</span></div>`;
+            step(S.extracted ? 3 : 1);
+            badge('Token valid','ok');
+            log(`Token valid: @${u.login}`, 'ok');
+            toast(`Selamat datang, ${u.name||u.login}!`, 'success');
+            updB();
+        } catch(e) {
+            res.style.display = 'block';
+            res.innerHTML = `<div style="padding:10px 14px;background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.14);border-radius:8px;font-size:12.5px;color:var(--danger);"><i class="fa-solid fa-xmark" style="margin-right:5px;"></i>${esc(e.message)}</div>`;
+            log(`Verifikasi gagal: ${e.message}`, 'err');
+            toast('Token tidak valid.', 'error');
+        } finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Verifikasi Token'; }
+    };
+    $('tkn').onkeydown = e => { if (e.key === 'Enter') $('verBtn').click(); };
+
+    // ================================================================
+    // Load repos
+    // ================================================================
+    $('loadRep').onclick = async () => {
+        if (!S.ok) { toast('Verifikasi token dulu.', 'warn'); return; }
+        const btn = $('loadRep');
+        btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat...';
+        try {
+            let repos = [], p = 1;
+            while (true) {
+                const r = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated&page=${p}`, { headers: { 'Authorization': `Bearer ${S.token}` } });
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const d = await r.json();
+                if (!d.length) break;
+                repos = repos.concat(d); if (d.length < 100) break; p++;
+            }
+            const sel = $('repSel');
+            sel.innerHTML = '<option value="">-- Pilih Repository --</option>';
+            repos.forEach(r => { const o = document.createElement('option'); o.value = r.full_name; o.textContent = `${r.full_name} ${r.private?'(private)':'(public)'}`; sel.appendChild(o); });
+            $('repList').style.display = 'block';
+            log(`${repos.length} repository dimuat.`, 'ok');
+            toast(`${repos.length} repo ditemukan.`, 'success');
+        } catch(e) { log(`Gagal muat repos: ${e.message}`, 'err'); toast(e.message, 'error'); }
+        finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-list"></i> Muat Daftar Repository'; }
+    };
+    $('repSel').onchange = e => {
+        const v = e.target.value;
+        if (v) { const [o,r] = v.split('/'); $('ownIn').value = o; $('repIn').value = r; S.owner = o; S.repo = r; log(`Repo dipilih: ${v}`, 'info'); }
+        updB();
+    };
+
+    // ================================================================
+    // Sync input
+    // ================================================================
+    $('ownIn').oninput = e => { S.owner = e.target.value.trim(); updB(); };
+    $('repIn').oninput = e => { S.repo = e.target.value.trim(); updB(); };
+    $('brIn').oninput = e => { S.branch = e.target.value.trim() || 'main'; };
+    $('pthIn').oninput = e => { S.path = e.target.value.trim().replace(/\/+$/, ''); };
+
+    // ================================================================
+    // Drop zone
+    // ================================================================
+    const dz = $('dz'), fIn = $('fIn');
+    dz.onclick = () => fIn.click();
+    dz.onkeydown = e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); fIn.click(); } };
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag-over'); };
+    dz.ondragleave = () => dz.classList.remove('drag-over');
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag-over'); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); };
+    fIn.onchange = e => { if (e.target.files[0]) pickFile(e.target.files[0]); };
+
+    function pickFile(f) {
+        if (!f.name.toLowerCase().endsWith('.zip')) { toast('Hanya file ZIP.', 'warn'); return; }
+        log(`File dipilih: ${f.name} (${fmtSz(f.size)})`, 'info');
+        S.zipFile = f; S.extracted = false;
+
+        $('dzC').style.display = 'none';
+        const fi = $('fInfo'); fi.style.display = 'block';
+        fi.innerHTML = `<div class="file-strip">
+            <i class="fa-solid fa-file-zipper" style="font-size:26px;color:var(--extract);flex-shrink:0;"></i>
+            <div style="flex:1;min-width:0;">
+                <div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.name)}</div>
+                <div style="font-size:11.5px;color:var(--muted);">${fmtSz(f.size)} — Belum diekstrak</div>
+            </div>
+            <button onclick="resetZip()" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;" aria-label="Hapus"><i class="fa-solid fa-xmark" style="font-size:15px;"></i></button>
+        </div>`;
+
+        // Reset state ekstrak
+        S.entries = []; S.folders = new Set();
+        $('statsC').style.display = 'none';
+        $('treeBox').innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted);">
+            <i class="fa-solid fa-box-open" style="font-size:30px;margin-bottom:10px;display:block;opacity:.3;"></i>
+            <p style="font-size:13px;">Klik "Ekstrak File ZIP" untuk melihat struktur</p></div>`;
+        $('treeCt').textContent = '';
+        $('progCard').style.display = 'none';
+        $('resCard').style.display = 'none';
+        $('zipCard').classList.remove('extracted-glow');
+
+        step(S.ok ? 2 : 1);
+        updB();
+    }
+
+    function resetZip() {
+        S.zipFile = null; S.extracted = false; S.entries = []; S.folders = new Set();
+        fIn.value = ''; $('dzC').style.display = 'block'; $('fInfo').style.display = 'none';
+        $('statsC').style.display = 'none';
+        $('treeBox').innerHTML = `<div style="text-align:center;padding:50px 20px;color:var(--muted);">
+            <i class="fa-solid fa-file-circle-question" style="font-size:36px;margin-bottom:10px;display:block;opacity:.25;"></i>
+            <p style="font-size:13px;">Pilih ZIP lalu klik "Ekstrak File ZIP"</p></div>`;
+        $('treeCt').textContent = '';
+        $('progCard').style.display = 'none'; $('resCard').style.display = 'none';
+        $('zipCard').classList.remove('extracted-glow');
+        updB();
+    }
+
+    // ================================================================
+    // EKSTRAK ZIP
+    // ================================================================
+    $('extBtn').onclick = async () => {
+        if (!S.zipFile || S.extracted) return;
+
+        const btn = $('extBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengekstrak...';
+
+        // Tampilkan progress
+        const pc = $('progCard'); pc.style.display = 'block';
+        $('progIcon').style.color = 'var(--extract)';
+        $('progTitle').textContent = 'Mengekstrak ZIP';
+        $('progBar').className = 'prog-fill extract';
+        $('progBar').style.width = '10%';
+        $('progTxt').textContent = 'Membaca...';
+        $('progDet').textContent = S.zipFile.name;
+        badge('Mengekstrak...', 'warn');
+
+        log(`Mengekstrak "${S.zipFile.name}"...`, 'warn');
+
+        try {
+            const zip = await JSZip.loadAsync(S.zipFile);
+            const entries = [];
+            const folders = new Set();
+            const allPaths = [];
+
+            zip.forEach((rp, ze) => {
+                if (rp.startsWith('__MACOSX') || rp.startsWith('.')) return;
+                if (ze.dir) {
+                    folders.add(rp.replace(/\/$/, ''));
+                    return;
+                }
+                allPaths.push(rp);
+            });
+
+            // Proses file dengan progress
+            let done = 0;
+            const total = allPaths.length;
+
+            for (const rp of allPaths) {
+                const ze = zip.file(rp);
+                if (!ze) continue;
+
+                const content = await ze.async('arraybuffer');
+                const size = content.byteLength;
+
+                entries.push({ path: rp, content, size });
+
+                // Catat folder parent
+                const parts = rp.split('/');
+                for (let i = 1; i < parts.length; i++) {
+                    folders.add(parts.slice(0, i).join('/'));
+                }
+
+                done++;
+                const pct = Math.round((done / total) * 100);
+                $('progBar').style.width = pct + '%';
+                $('progTxt').textContent = `${done} / ${total}`;
+                $('progDet').textContent = rp;
+
+                // Yield ke UI setiap 20 file biar tidak freeze
+                if (done % 20 === 0) await new Promise(r => setTimeout(r, 0));
+            }
+
+            S.entries = entries;
+            S.folders = folders;
+            S.extracted = true;
+
+            const totalSize = entries.reduce((s, e) => s + e.size, 0);
+            $('stF').textContent = entries.length;
+            $('stD').textContent = folders.size;
+            $('stS').textContent = fmtSz(totalSize);
+            $('statsC').style.display = 'block';
+
+            renderTree(entries, folders);
+            $('treeCt').textContent = `${entries.length} file, ${folders.size} folder`;
+
+            // Update info strip
+            $('fInfo').querySelector('.file-strip div div:nth-child(2)').textContent = `${fmtSz(totalSize)} — ${entries.length} file terekstrak`;
+            $('zipCard').classList.add('extracted-glow');
+
+            // Selesai ekstrak
+            $('progBar').style.width = '100%';
+            $('progTxt').textContent = 'Selesai';
+            $('progDet').textContent = `${entries.length} file berhasil diekstrak`;
+
+            step(S.ok ? 3 : 2);
+            badge('Terekstrak', 'ok');
+            log(`Ekstrak selesai: ${entries.length} file, ${folders.size} folder (${fmtSz(totalSize)})`, 'ok');
+            toast(`${entries.length} file berhasil diekstrak!`, 'success');
+
+        } catch(e) {
+            log(`Gagal ekstrak: ${e.message}`, 'err');
+            toast('Gagal mengekstrak ZIP.', 'error');
+            badge('Ekstrak gagal', 'err');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-box-open"></i> Ekstrak File ZIP';
+            updB();
+        }
+    };
+
+    // ================================================================
+    // Render Tree
+    // ================================================================
+    function renderTree(entries, folders) {
+        const tree = buildTree(entries, folders);
+        let html = '';
+
+        function render(n, pfx, last, root) {
+            const conn = root ? '' : (last ? '└── ' : '├── ');
+            const cpfx = root ? '' : (last ? '    ' : '│   ');
+            if (n.type === 'folder') {
+                html += `<div class="tree-item"><span class="tree-line">${esc(pfx+conn)}</span><span class="ic" style="color:#fbbf24;"><i class="fa-solid fa-folder"></i></span><span class="nm" style="color:#fbbf24;">${esc(n.name)}</span><span class="sz"></span></div>`;
+                const ch = Object.values(n.children).sort((a,b) => a.type!==b.type ? (a.type==='folder'?-1:1) : a.name.localeCompare(b.name));
+                ch.forEach((c,i) => render(c, pfx+cpfx, i===ch.length-1, false));
+            } else {
+                html += `<div class="tree-item"><span class="tree-line">${esc(pfx+conn)}</span><span class="ic">${fIcon(n.name)}</span><span class="nm">${esc(n.name)}</span><span class="sz">${fmtSz(n.size)}</span></div>`;
+            }
+        }
+
+        const root = Object.values(tree).sort((a,b) => a.type!==b.type ? (a.type==='folder'?-1:1) : a.name.localeCompare(b.name));
+        root.forEach((c,i) => render(c, '', i===root.length-1, true));
+        $('treeBox').innerHTML = html || '<div style="text-align:center;padding:40px;color:var(--muted);">Kosong</div>';
+    }
+
+    function buildTree(entries, folders) {
+        const r = {};
+        folders.forEach(fp => {
+            const pts = fp.split('/'); let n = r;
+            for (const p of pts) { if (!n[p]) n[p] = { name:p, type:'folder', children:{}, size:0 }; n = n[p].children; }
+        });
+        entries.forEach(e => {
+            const pts = e.path.split('/'); const fn = pts.pop(); let n = r;
+            for (const p of pts) { if (!n[p]) n[p] = { name:p, type:'folder', children:{}, size:0 }; n = n[p].children; }
+            n[fn] = { name:fn, type:'file', size:e.size };
+        });
+        return r;
+    }
+
+    function fIcon(name) {
+        const ext = name.split('.').pop().toLowerCase();
+        const m = {
+            js:'<i class="fa-brands fa-js" style="color:#f7df1e;"></i>',
+            ts:'<i class="fa-solid fa-code" style="color:#3178c6;"></i>',
+            jsx:'<i class="fa-brands fa-react" style="color:#61dafb;"></i>',
+            tsx:'<i class="fa-brands fa-react" style="color:#61dafb;"></i>',
+            html:'<i class="fa-brands fa-html5" style="color:#e34f26;"></i>',
+            css:'<i class="fa-brands fa-css3-alt" style="color:#1572b6;"></i>',
+            scss:'<i class="fa-brands fa-sass" style="color:#cc6699;"></i>',
+            py:'<i class="fa-brands fa-python" style="color:#3776ab;"></i>',
+            java:'<i class="fa-brands fa-java" style="color:#ed8b00;"></i>',
+            php:'<i class="fa-brands fa-php" style="color:#777bb4;"></i>',
+            json:'<i class="fa-solid fa-brackets-curly" style="color:#f5a623;"></i>',
+            md:'<i class="fa-brands fa-markdown" style="color:#fff;"></i>',
+            png:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
+            jpg:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
+            jpeg:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
+            gif:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
+            svg:'<i class="fa-solid fa-image" style="color:#ffb13b;"></i>',
+            webp:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
+            ico:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
+            mp3:'<i class="fa-solid fa-music" style="color:#ec4899;"></i>',
+            mp4:'<i class="fa-solid fa-film" style="color:#8b5cf6;"></i>',
+            pdf:'<i class="fa-solid fa-file-pdf" style="color:#ef4444;"></i>',
+            zip:'<i class="fa-solid fa-file-zipper" style="color:#f59e0b;"></i>',
+            txt:'<i class="fa-solid fa-file-lines" style="color:#94a3b8;"></i>',
+            yml:'<i class="fa-solid fa-file-code" style="color:#cb171e;"></i>',
+            yaml:'<i class="fa-solid fa-file-code" style="color:#cb171e;"></i>',
+            xml:'<i class="fa-solid fa-file-code" style="color:#e37933;"></i>',
+            sh:'<i class="fa-solid fa-terminal" style="color:#4ade80;"></i>',
+            sql:'<i class="fa-solid fa-database" style="color:#38bdf8;"></i>',
+            env:'<i class="fa-solid fa-lock" style="color:#f59e0b;"></i>',
+            gitignore:'<i class="fa-brands fa-git-alt" style="color:#f05032;"></i>',
+            vue:'<i class="fa-brands fa-vuejs" style="color:#42b883;"></i>',
+            rb:'<i class="fa-solid fa-gem" style="color:#cc342d;"></i>',
+            go:'<i class="fa-brands fa-golang" style="color:#00add8;"></i>',
+            rs:'<i class="fa-solid fa-gear" style="color:#dea584;"></i>',
+            c:'<i class="fa-solid fa-c" style="color:#a8b9cc;"></i>',
+            cpp:'<i class="fa-solid fa-c" style="color:#00599c;"></i>',
+            h:'<i class="fa-solid fa-c" style="color:#a8b9cc;"></i>',
+        };
+        return m[ext] || '<i class="fa-solid fa-file" style="color:#5a6a82;"></i>';
+    }
+
+    // ================================================================
+    // Update tombol
+    // ================================================================
+    function updB() {
+        $('extBtn').disabled = !S.zipFile || S.extracted || S.busy;
+        $('upBtn').disabled = !(S.ok && S.owner && S.repo && S.extracted && S.entries.length > 0) || S.busy;
+    }
+
+    // ================================================================
+    // UPLOAD KE GITHUB
+    // ================================================================
+    $('upBtn').onclick = doUpload;
+
+    async function doUpload() {
+        if (S.busy) return;
+        if (!S.ok) { toast('Verifikasi token dulu.', 'warn'); return; }
+        if (!S.owner || !S.repo) { toast('Isi owner dan repo.', 'warn'); return; }
+        if (!S.extracted || S.entries.length === 0) { toast('Ekstrak ZIP dulu.', 'warn'); return; }
+
+        S.busy = true;
+        S.ac = new AbortController();
+        const sig = S.ac.signal;
+
+        const branch = S.branch || 'main';
+        const tp = S.path;
+        const cm = $('cmIn').value.trim() || 'Upload dari ZIP to GitHub';
+
+        step(3); badge('Mengupload...', 'warn');
+        const ub = $('upBtn'); ub.disabled = true;
+        ub.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengupload...';
+        $('extBtn').disabled = true;
+
+        // Tombol batal
+        const cb = document.createElement('button');
+        cb.className = 'btn btn-ghost'; cb.id = 'canBtn';
+        cb.style.cssText = 'margin-top:10px;border-color:rgba(239,68,68,.3);color:var(--danger);';
+        cb.innerHTML = '<i class="fa-solid fa-stop"></i> Batalkan';
+        cb.onclick = () => { if (S.ac) S.ac.abort(); };
+        ub.parentElement.appendChild(cb);
+
+        // Progress UI untuk upload
+        const pc = $('progCard'); pc.style.display = 'block';
+        $('progIcon').style.color = 'var(--accent)';
+        $('progTitle').textContent = 'Mengupload ke GitHub';
+        $('progBar').className = 'prog-fill upload';
+        $('progBar').style.width = '0%';
+        $('resCard').style.display = 'none';
+
+        log(`Upload ke ${S.owner}/${S.repo} (branch: ${branch})`, 'info');
+
+        try {
+            // 1. Cek/dapatkan branch SHA
+            log(`Mengecek branch "${branch}"...`, 'info');
+            let bSha = null;
+            const br = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/branches/${encodeURIComponent(branch)}`, {
+                headers: { 'Authorization': `Bearer ${S.token}` }, signal: sig
+            });
+            if (br.ok) {
+                const bd = await br.json();
+                bSha = bd.commit.sha;
+                log(`Branch "${branch}" ditemukan (${bSha.substring(0,7)})`, 'ok');
+            } else if (br.status === 404) {
+                log(`Branch "${branch}" tidak ada, membuat baru...`, 'warn');
+                const rr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}`, {
+                    headers: { 'Authorization': `Bearer ${S.token}` }, signal: sig
+                });
+                if (!rr.ok) throw new Error(`Tidak akses repo: ${rr.status}`);
+                const rd = await rr.json();
+                const dbr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/branches/${encodeURIComponent(rd.default_branch)}`, {
+                    headers: { 'Authorization': `Bearer ${S.token}` }, signal: sig
+                });
+                if (!dbr.ok) throw new Error('Gagal dapat default branch.');
+                bSha = (await dbr.json()).commit.sha;
+
+                const cr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/refs`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: bSha }),
+                    signal: sig
+                });
+                if (!cr.ok) throw new Error(`Gagal buat branch: ${cr.status}`);
+                log(`Branch "${branch}" dibuat.`, 'ok');
+            } else {
+                throw new Error(`Gagal cek branch: ${br.status}`);
+            }
+
+            // 2. Upload blob paralel
+            const total = S.entries.length;
+            let done = 0, okC = 0, failC = 0;
+            const fails = [];
+            const blobs = [];
+            const queue = [...S.entries];
+
+            const upProg = (detail) => {
+                done++;
+                $('progBar').style.width = Math.round((done/total)*100) + '%';
+                $('progTxt').textContent = `${done} / ${total}`;
+                $('progDet').textContent = detail || '';
+            };
+
+            log(`Mengupload ${total} blob...`, 'info');
+
+            async function worker() {
+                while (queue.length > 0) {
+                    if (sig.aborted) throw new DOMException('Aborted','AbortError');
+                    const e = queue.shift();
+                    const fp = tp ? `${tp}/${e.path}` : e.path;
+                    try {
+                        const b64 = ab2b64(e.content);
+                        const r = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/blobs`, {
+                            method: 'POST',
+                            headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ content: b64, encoding: 'base64' }),
+                            signal: sig
+                        });
+                        if (!r.ok) { const d = await r.json().catch(()=>({})); throw new Error(d.message || `HTTP ${r.status}`); }
+                        const d = await r.json();
+                        blobs.push({ path: fp, sha: d.sha, mode: '100644', type: 'blob' });
+                        okC++; upProg(fp);
+                        log(`  [ok] ${fp}`, 'ok');
+                    } catch(err) {
+                        if (err.name === 'AbortError') throw err;
+                        failC++; fails.push({ path: fp, error: err.message });
+                        upProg(`GAGAL: ${fp}`);
+                        log(`  [gagal] ${fp}: ${err.message}`, 'err');
+                    }
+                }
+            }
+
+            const wks = [];
+            for (let i = 0; i < Math.min(6, total); i++) wks.push(worker());
+            await Promise.all(wks);
+            if (sig.aborted) throw new DOMException('Aborted','AbortError');
+
+            if (!blobs.length) throw new Error('Tidak ada blob berhasil diupload.');
+
+            // 3. Tree
+            log(`Membuat tree (${blobs.length} file)...`, 'info');
+            let treeSha = null;
+            const batches = [];
+            for (let i = 0; i < blobs.length; i += 100000) batches.push(blobs.slice(i, i+100000));
+
+            for (let b = 0; b < batches.length; b++) {
+                const tr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/trees`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ base_tree: treeSha || undefined, tree: batches[b] }),
+                    signal: sig
+                });
+                if (!tr.ok) { const d = await tr.json().catch(()=>({})); throw new Error(`Gagal buat tree: ${d.message || tr.status}`); }
+                treeSha = (await tr.json()).sha;
+            }
+            log(`Tree: ${treeSha.substring(0,7)}`, 'ok');
+
+            // 4. Commit
+            log('Membuat commit...', 'info');
+            const cmr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/commits`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: cm, tree: treeSha, parents: [bSha] }),
+                signal: sig
+            });
+            if (!cmr.ok) { const d = await cmr.json().catch(()=>({})); throw new Error(`Gagal commit: ${d.message || cmr.status}`); }
+            const cd = await cmr.json();
+            log(`Commit: ${cd.sha.substring(0,7)}`, 'ok');
+
+            // 5. Update ref
+            log(`Update ref refs/heads/${branch}...`, 'info');
+            const rr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/refs/heads/${encodeURIComponent(branch)}`, {
+                method: 'PATCH',
+                headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sha: cd.sha }),
+                signal: sig
+            });
+            if (!rr.ok) { const d = await rr.json().catch(()=>({})); throw new Error(`Gagal update ref: ${d.message || rr.status}`); }
+
+            log(`=== SELESAI === ${okC} ok, ${failC} gagal`, 'ok');
+
+            // 6. Tampilkan hasil
+            const repoUrl = `https://github.com/${S.owner}/${S.repo}`;
+            const cmUrl = `${repoUrl}/commit/${cd.sha}`;
+            const treeUrl = `${repoUrl}/tree/${branch}${tp ? '/'+tp : ''}`;
+
+            $('resCard').style.display = 'block';
+            let rh = `<div style="display:grid;gap:9px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);border-radius:8px;">
+                    <span style="font-size:12.5px;color:var(--muted);">Berhasil</span>
+                    <span class="badge badge-ok">${okC} file</span></div>`;
+            if (failC > 0) {
+                rh += `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.1);border-radius:8px;">
+                    <span style="font-size:12.5px;color:var(--danger);">Gagal</span>
+                    <span class="badge badge-err">${failC}</span></div>
+                    <div style="max-height:80px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--danger);padding:8px 12px;background:var(--bg);border-radius:8px;">
+                        ${fails.map(f=>`${esc(f.path)}: ${esc(f.error)}`).join('<br>')}</div>`;
+            }
+            rh += `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:3px;">
+                <a href="${cmUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="font-size:11.5px;padding:7px 13px;width:auto;">
+                    <i class="fa-solid fa-code-commit"></i> Commit</a>
+                <a href="${treeUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="font-size:11.5px;padding:7px 13px;width:auto;">
+                    <i class="fa-solid fa-folder-open"></i> Lihat File</a>
+                <a href="${repoUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="font-size:11.5px;padding:7px 13px;width:auto;">
+                    <i class="fa-brands fa-github"></i> Repo</a></div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);padding:8px 12px;background:var(--bg);border-radius:8px;word-break:break-all;">
+                    SHA: ${cd.sha}</div></div>`;
+            $('resCt').innerHTML = rh;
+
+            badge('Selesai', 'ok');
+            toast(`${okC} file berhasil diupload ke GitHub!`, 'success');
+
+        } catch(e) {
+            if (e.name === 'AbortError') {
+                log('Dibatalkan.', 'warn'); toast('Upload dibatalkan.', 'warn'); badge('Dibatalkan', 'warn');
+            } else {
+                log(`ERROR: ${e.message}`, 'err'); toast(`Gagal: ${e.message}`, 'error'); badge('Gagal', 'err');
+            }
+        } finally {
+            S.busy = false; S.ac = null;
+            ub.disabled = false;
+            ub.innerHTML = '<i class="fa-solid fa-rocket"></i> Upload ke GitHub';
+            const c = $('canBtn'); if (c) c.remove();
+            updB();
+        }
+    }
+
+    // ================================================================
+    // Clear log
+    // ================================================================
+    $('clrLog').onclick = () => { $('logBox').innerHTML = '<div class="log-dim">[sistem] Log dibersihkan.</div>'; };
+
+    // ================================================================
+    // Init
+    // ================================================================
+    step(1);
+    updB();
+    </script>
+</body>
+</html>
