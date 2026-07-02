@@ -80,17 +80,13 @@
             transition: all .2s; width: 100%;
         }
         .btn:disabled { opacity: .35; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
-        .btn-extract {
-            background: var(--extract); color: #0a0e17;
-        }
+        .btn-extract { background: var(--extract); color: #0a0e17; }
         .btn-extract:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 28px var(--extract-glow); }
-        .btn-upload {
-            background: var(--accent); color: #0a0e17;
-        }
+        .btn-upload { background: var(--accent); color: #0a0e17; }
         .btn-upload:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 28px var(--accent-glow); }
         .btn-ghost {
             background: transparent; color: var(--fg); border: 1px solid var(--border);
-            padding: 9px 16px; font-weight: 500; font-size: 13px; border-radius: 8px;
+            padding: 9px 16px; font-weight: 500; font-size: 13px; border-radius: 8px; width: auto;
         }
         .btn-ghost:hover { border-color: var(--border-hi); background: rgba(255,255,255,.03); }
 
@@ -99,7 +95,6 @@
             border-radius: 14px; padding: 22px; position: relative;
         }
 
-        /* Drop zone */
         .drop-zone {
             border: 2px dashed var(--border-hi); border-radius: 12px;
             padding: 36px 20px; text-align: center; cursor: pointer;
@@ -113,7 +108,6 @@
         .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(0,230,138,.03); }
         .drop-zone:hover::before, .drop-zone.drag-over::before { opacity: 1; }
 
-        /* Tree */
         .tree-item {
             display: flex; align-items: center; gap: 8px; padding: 4px 8px;
             border-radius: 5px; font-family: 'JetBrains Mono', monospace;
@@ -125,7 +119,6 @@
         .tree-item .sz { color: var(--muted); font-size: 11px; flex-shrink: 0; min-width: 55px; text-align: right; }
         .tree-line { color: var(--border-hi); font-family: 'JetBrains Mono', monospace; user-select: none; }
 
-        /* Log */
         .log-box {
             background: #050810; border: 1px solid var(--border); border-radius: 10px;
             padding: 14px; max-height: 380px; overflow-y: auto;
@@ -137,13 +130,11 @@
         .log-ok { color: var(--accent); } .log-err { color: var(--danger); }
         .log-warn { color: var(--extract); } .log-info { color: var(--info); } .log-dim { color: var(--muted); }
 
-        /* Progress */
         .prog-track { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
         .prog-fill { height: 100%; border-radius: 3px; transition: width .3s ease; width: 0%; }
         .prog-fill.extract { background: linear-gradient(90deg, var(--extract), #fbbf24); }
         .prog-fill.upload { background: linear-gradient(90deg, var(--accent), #38bdf8); }
 
-        /* Toast */
         .toast-wrap { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
         .toast {
             pointer-events: auto; background: var(--card); border: 1px solid var(--border);
@@ -189,15 +180,27 @@
         .fade-up { opacity: 0; transform: translateY(18px); animation: fu .5s ease forwards; }
         @keyframes fu { to { opacity: 1; transform: translateY(0); } }
 
-        /* Extracted state glow */
         .extracted-glow {
             box-shadow: 0 0 30px rgba(245,158,11,.08), inset 0 0 30px rgba(245,158,11,.03);
             border-color: rgba(245,158,11,.25) !important;
         }
 
-        @media (max-width: 860px) {
-            .mgrid { grid-template-columns: 1fr !important; }
+        /* Custom Checkbox */
+        .custom-cb { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--fg); user-select: none; }
+        .custom-cb input { display: none; }
+        .custom-cb .checkmark {
+            width: 18px; height: 18px; border: 1.5px solid var(--border-hi); border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; transition: all .2s; flex-shrink: 0;
+            background: var(--bg);
         }
+        .custom-cb input:checked + .checkmark {
+            background: var(--accent); border-color: var(--accent);
+        }
+        .custom-cb input:checked + .checkmark::after {
+            content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 10px; color: #0a0e17;
+        }
+
+        @media (max-width: 860px) { .mgrid { grid-template-columns: 1fr !important; } }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
@@ -214,7 +217,6 @@
     <div class="toast-wrap" id="toastWrap"></div>
 
     <div style="position:relative;z-index:1;">
-        <!-- Header -->
         <header style="border-bottom:1px solid var(--border);background:rgba(8,12,20,.85);backdrop-filter:blur(16px);position:sticky;top:0;z-index:50;">
             <div style="max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
                 <div style="display:flex;align-items:center;gap:12px;">
@@ -231,7 +233,6 @@
         </header>
 
         <main style="max-width:1200px;margin:0 auto;padding:28px 24px 80px;">
-            <!-- Steps -->
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;flex-wrap:wrap;">
                 <div style="display:flex;align-items:center;gap:8px;">
                     <div class="step-n on" id="s1">1</div>
@@ -249,12 +250,8 @@
                 </div>
             </div>
 
-            <!-- Grid -->
             <div class="mgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:22px;">
-
-                <!-- Kiri -->
                 <div style="display:flex;flex-direction:column;gap:18px;">
-
                     <!-- Token -->
                     <div class="card fade-up" style="animation-delay:.05s;">
                         <div style="display:flex;align-items:center;gap:9px;margin-bottom:18px;">
@@ -327,7 +324,15 @@
                             <div id="fInfo" style="display:none;"></div>
                         </div>
 
-                        <!-- Tombol EKSTRAK -->
+                        <div style="margin-top:14px; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px;">
+                            <label class="custom-cb" for="flatEx">
+                                <input type="checkbox" id="flatEx" checked>
+                                <span class="checkmark"></span>
+                                <span>Langsung keluarkan isi folder (abaikan root folder ZIP)</span>
+                            </label>
+                            <p style="font-size:11px;color:var(--muted);margin-top:6px;margin-left:28px;">Jika ZIP berisi 1 folder utama, file di dalamnya akan langsung dipindahkan ke root.</p>
+                        </div>
+
                         <button class="btn btn-extract" id="extBtn" disabled style="margin-top:14px;">
                             <i class="fa-solid fa-box-open"></i> Ekstrak File ZIP
                         </button>
@@ -351,8 +356,6 @@
 
                 <!-- Kanan -->
                 <div style="display:flex;flex-direction:column;gap:18px;">
-
-                    <!-- Tree -->
                     <div class="card fade-up" style="animation-delay:.08s;flex:1;min-height:260px;display:flex;flex-direction:column;">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
                             <div style="display:flex;align-items:center;gap:9px;">
@@ -369,7 +372,6 @@
                         </div>
                     </div>
 
-                    <!-- Progress -->
                     <div class="card fade-up" style="animation-delay:.16s;display:none;" id="progCard">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
                             <div style="display:flex;align-items:center;gap:9px;">
@@ -384,14 +386,13 @@
                         <p id="progDet" style="font-size:11.5px;color:var(--muted);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></p>
                     </div>
 
-                    <!-- Log -->
                     <div class="card fade-up" style="animation-delay:.24s;">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
                             <div style="display:flex;align-items:center;gap:9px;">
                                 <i class="fa-solid fa-terminal" style="color:var(--accent);font-size:15px;"></i>
                                 <h2 style="font-size:15px;font-weight:600;">Activity Log</h2>
                             </div>
-                            <button class="btn btn-ghost" id="clrLog" style="padding:4px 10px;font-size:11px;width:auto;">
+                            <button class="btn btn-ghost" id="clrLog" style="padding:4px 10px;font-size:11px;">
                                 <i class="fa-solid fa-eraser"></i> Hapus
                             </button>
                         </div>
@@ -400,7 +401,6 @@
                         </div>
                     </div>
 
-                    <!-- Result -->
                     <div class="card fade-up" style="animation-delay:.3s;display:none;border-color:rgba(0,230,138,.2);" id="resCard">
                         <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px;">
                             <i class="fa-solid fa-circle-check" style="color:var(--accent);font-size:17px;"></i>
@@ -418,7 +418,7 @@
     // State
     // ================================================================
     const S = {
-        token: '', ok: false, user: '',
+        ok: false, user: '',
         owner: '', repo: '', branch: 'main', path: '',
         zipFile: null, extracted: false,
         entries: [], folders: new Set(),
@@ -515,7 +515,7 @@
             const r = await fetch('https://api.github.com/user', { headers: { 'Authorization': `Bearer ${tk}` } });
             if (!r.ok) { const d = await r.json().catch(()=>({})); throw new Error(d.message || `HTTP ${r.status}`); }
             const u = await r.json();
-            S.token = tk; S.ok = true; S.user = u.login;
+            S.ok = true; S.user = u.login;
             $('ownIn').value = u.login; S.owner = u.login;
             res.style.display = 'block';
             res.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(0,230,138,.07);border:1px solid rgba(0,230,138,.14);border-radius:8px;">
@@ -540,13 +540,14 @@
     // Load repos
     // ================================================================
     $('loadRep').onclick = async () => {
-        if (!S.ok) { toast('Verifikasi token dulu.', 'warn'); return; }
+        const tk = $('tkn').value.trim();
+        if (!tk || !S.ok) { toast('Verifikasi token dulu.', 'warn'); return; }
         const btn = $('loadRep');
         btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat...';
         try {
             let repos = [], p = 1;
             while (true) {
-                const r = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated&page=${p}`, { headers: { 'Authorization': `Bearer ${S.token}` } });
+                const r = await fetch(`https://api.github.com/user/repos?per_page=100&sort=updated&page=${p}`, { headers: { 'Authorization': `Bearer ${tk}` } });
                 if (!r.ok) throw new Error(`HTTP ${r.status}`);
                 const d = await r.json();
                 if (!d.length) break;
@@ -597,17 +598,14 @@
             <i class="fa-solid fa-file-zipper" style="font-size:26px;color:var(--extract);flex-shrink:0;"></i>
             <div style="flex:1;min-width:0;">
                 <div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.name)}</div>
-                <div style="font-size:11.5px;color:var(--muted);">${fmtSz(f.size)} — Belum diekstrak</div>
+                <div style="font-size:11.5px;color:var(--muted);" id="fInfoSub">${fmtSz(f.size)} — Belum diekstrak</div>
             </div>
             <button onclick="resetZip()" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:6px;" aria-label="Hapus"><i class="fa-solid fa-xmark" style="font-size:15px;"></i></button>
         </div>`;
 
-        // Reset state ekstrak
         S.entries = []; S.folders = new Set();
         $('statsC').style.display = 'none';
-        $('treeBox').innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted);">
-            <i class="fa-solid fa-box-open" style="font-size:30px;margin-bottom:10px;display:block;opacity:.3;"></i>
-            <p style="font-size:13px;">Klik "Ekstrak File ZIP" untuk melihat struktur</p></div>`;
+        $('treeBox').innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted);"><i class="fa-solid fa-box-open" style="font-size:30px;margin-bottom:10px;display:block;opacity:.3;"></i><p style="font-size:13px;">Klik "Ekstrak File ZIP" untuk melihat struktur</p></div>`;
         $('treeCt').textContent = '';
         $('progCard').style.display = 'none';
         $('resCard').style.display = 'none';
@@ -621,9 +619,7 @@
         S.zipFile = null; S.extracted = false; S.entries = []; S.folders = new Set();
         fIn.value = ''; $('dzC').style.display = 'block'; $('fInfo').style.display = 'none';
         $('statsC').style.display = 'none';
-        $('treeBox').innerHTML = `<div style="text-align:center;padding:50px 20px;color:var(--muted);">
-            <i class="fa-solid fa-file-circle-question" style="font-size:36px;margin-bottom:10px;display:block;opacity:.25;"></i>
-            <p style="font-size:13px;">Pilih ZIP lalu klik "Ekstrak File ZIP"</p></div>`;
+        $('treeBox').innerHTML = `<div style="text-align:center;padding:50px 20px;color:var(--muted);"><i class="fa-solid fa-file-circle-question" style="font-size:36px;margin-bottom:10px;display:block;opacity:.25;"></i><p style="font-size:13px;">Pilih ZIP lalu klik "Ekstrak File ZIP"</p></div>`;
         $('treeCt').textContent = '';
         $('progCard').style.display = 'none'; $('resCard').style.display = 'none';
         $('zipCard').classList.remove('extracted-glow');
@@ -631,7 +627,7 @@
     }
 
     // ================================================================
-    // EKSTRAK ZIP
+    // EKSTRAK ZIP (DENGAN FITUR FLAT EXTRACT)
     // ================================================================
     $('extBtn').onclick = async () => {
         if (!S.zipFile || S.extracted) return;
@@ -640,7 +636,6 @@
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengekstrak...';
 
-        // Tampilkan progress
         const pc = $('progCard'); pc.style.display = 'block';
         $('progIcon').style.color = 'var(--extract)';
         $('progTitle').textContent = 'Mengekstrak ZIP';
@@ -654,20 +649,47 @@
 
         try {
             const zip = await JSZip.loadAsync(S.zipFile);
+            const isFlatExtract = $('flatEx').checked;
+            let rootPrefix = '';
+
+            // Logika pencarian root folder otomatis jika flat extract aktif
+            if (isFlatExtract) {
+                const paths = [];
+                zip.forEach((rp, ze) => { if (!ze.dir && !rp.startsWith('__MACOSX') && !rp.endsWith('.DS_Store')) paths.push(rp); });
+                
+                if (paths.length > 0) {
+                    const firstParts = paths[0].split('/');
+                    if (firstParts.length > 1) {
+                        const potentialRoot = firstParts[0];
+                        // Cek apakah semua file berada di dalam folder ini
+                        const allInsideRoot = paths.every(p => p.startsWith(potentialRoot + '/'));
+                        if (allInsideRoot) {
+                            rootPrefix = potentialRoot + '/';
+                            log(`Root folder otomatis terdeteksi: "${potentialRoot}" (akan dilewati)`, 'info');
+                        }
+                    }
+                }
+            }
+
             const entries = [];
             const folders = new Set();
             const allPaths = [];
 
             zip.forEach((rp, ze) => {
-                if (rp.startsWith('__MACOSX') || rp.startsWith('.')) return;
+                // Filter file sampah macOS dan folder .git
+                if (rp.startsWith('__MACOSX') || rp.endsWith('.DS_Store') || rp.includes('/.git/')) return;
+                
                 if (ze.dir) {
-                    folders.add(rp.replace(/\/$/, ''));
+                    let cleanPath = rp.replace(/\/$/, '');
+                    if (rootPrefix && cleanPath.startsWith(rootPrefix)) {
+                        cleanPath = cleanPath.substring(rootPrefix.length);
+                    }
+                    if (cleanPath) folders.add(cleanPath);
                     return;
                 }
                 allPaths.push(rp);
             });
 
-            // Proses file dengan progress
             let done = 0;
             const total = allPaths.length;
 
@@ -676,12 +698,20 @@
                 if (!ze) continue;
 
                 const content = await ze.async('arraybuffer');
-                const size = content.byteLength;
+                let cleanPath = rp;
 
-                entries.push({ path: rp, content, size });
+                // Hilangkan root folder jika ada
+                if (rootPrefix && cleanPath.startsWith(rootPrefix)) {
+                    cleanPath = cleanPath.substring(rootPrefix.length);
+                }
+
+                // Skip jika path kosong (misal file ada di root zip itu sendiri tanpa nama)
+                if (!cleanPath) continue;
+
+                entries.push({ path: cleanPath, content, size: content.byteLength });
 
                 // Catat folder parent
-                const parts = rp.split('/');
+                const parts = cleanPath.split('/');
                 for (let i = 1; i < parts.length; i++) {
                     folders.add(parts.slice(0, i).join('/'));
                 }
@@ -690,9 +720,8 @@
                 const pct = Math.round((done / total) * 100);
                 $('progBar').style.width = pct + '%';
                 $('progTxt').textContent = `${done} / ${total}`;
-                $('progDet').textContent = rp;
+                $('progDet').textContent = cleanPath;
 
-                // Yield ke UI setiap 20 file biar tidak freeze
                 if (done % 20 === 0) await new Promise(r => setTimeout(r, 0));
             }
 
@@ -709,11 +738,11 @@
             renderTree(entries, folders);
             $('treeCt').textContent = `${entries.length} file, ${folders.size} folder`;
 
-            // Update info strip
-            $('fInfo').querySelector('.file-strip div div:nth-child(2)').textContent = `${fmtSz(totalSize)} — ${entries.length} file terekstrak`;
+            const sub = document.getElementById('fInfoSub');
+            if(sub) sub.textContent = `${fmtSz(totalSize)} — ${entries.length} file terekstrak`;
+            
             $('zipCard').classList.add('extracted-glow');
 
-            // Selesai ekstrak
             $('progBar').style.width = '100%';
             $('progTxt').textContent = 'Selesai';
             $('progDet').textContent = `${entries.length} file berhasil diekstrak`;
@@ -785,7 +814,8 @@
             py:'<i class="fa-brands fa-python" style="color:#3776ab;"></i>',
             java:'<i class="fa-brands fa-java" style="color:#ed8b00;"></i>',
             php:'<i class="fa-brands fa-php" style="color:#777bb4;"></i>',
-            json:'<i class="fa-solid fa-brackets-curly" style="color:#f5a623;"></i>',
+            // FIX: Mengubah fa-brackets-curly yang tidak ada menjadi fa-file-code
+            json:'<i class="fa-solid fa-file-code" style="color:#f5a623;"></i>',
             md:'<i class="fa-brands fa-markdown" style="color:#fff;"></i>',
             png:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
             jpg:'<i class="fa-solid fa-image" style="color:#a855f7;"></i>',
@@ -814,6 +844,9 @@
             cpp:'<i class="fa-solid fa-c" style="color:#00599c;"></i>',
             h:'<i class="fa-solid fa-c" style="color:#a8b9cc;"></i>',
         };
+        // Cek khusus jika nama filenya .gitignore (karena tidak ada ekstensi)
+        if (name === '.gitignore') return m['gitignore'];
+        if (name === '.env') return m['env'];
         return m[ext] || '<i class="fa-solid fa-file" style="color:#5a6a82;"></i>';
     }
 
@@ -822,19 +855,30 @@
     // ================================================================
     function updB() {
         $('extBtn').disabled = !S.zipFile || S.extracted || S.busy;
-        $('upBtn').disabled = !(S.ok && S.owner && S.repo && S.extracted && S.entries.length > 0) || S.busy;
+        const hasToken = $('tkn').value.trim().length > 0;
+        $('upBtn').disabled = !(hasToken && S.owner && S.repo && S.extracted && S.entries.length > 0) || S.busy;
     }
 
     // ================================================================
-    // UPLOAD KE GITHUB
+    // UPLOAD KE GITHUB (FIX ERROR SHA CONFLICT & BATAS UKURAN)
     // ================================================================
     $('upBtn').onclick = doUpload;
 
     async function doUpload() {
         if (S.busy) return;
-        if (!S.ok) { toast('Verifikasi token dulu.', 'warn'); return; }
+        const token = $('tkn').value.trim();
+        if (!token) { toast('Masukkan token.', 'warn'); return; }
         if (!S.owner || !S.repo) { toast('Isi owner dan repo.', 'warn'); return; }
         if (!S.extracted || S.entries.length === 0) { toast('Ekstrak ZIP dulu.', 'warn'); return; }
+
+        // Validasi ukuran file (GitHub API Limit: 100MB)
+        const MAX_SIZE = 100 * 1024 * 1024; 
+        const tooBig = S.entries.find(e => e.size > MAX_SIZE);
+        if (tooBig) {
+            toast(`File "${tooBig.path}" melebihi batas 100MB GitHub.`, 'error');
+            log(`Gagal: File "${tooBig.path}" (${fmtSz(tooBig.size)}) melebihi 100MB.`, 'err');
+            return;
+        }
 
         S.busy = true;
         S.ac = new AbortController();
@@ -849,15 +893,13 @@
         ub.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengupload...';
         $('extBtn').disabled = true;
 
-        // Tombol batal
         const cb = document.createElement('button');
         cb.className = 'btn btn-ghost'; cb.id = 'canBtn';
-        cb.style.cssText = 'margin-top:10px;border-color:rgba(239,68,68,.3);color:var(--danger);';
+        cb.style.cssText = 'margin-top:10px;border-color:rgba(239,68,68,.3);color:var(--danger);width:100%;';
         cb.innerHTML = '<i class="fa-solid fa-stop"></i> Batalkan';
         cb.onclick = () => { if (S.ac) S.ac.abort(); };
         ub.parentElement.appendChild(cb);
 
-        // Progress UI untuk upload
         const pc = $('progCard'); pc.style.display = 'block';
         $('progIcon').style.color = 'var(--accent)';
         $('progTitle').textContent = 'Mengupload ke GitHub';
@@ -865,191 +907,162 @@
         $('progBar').style.width = '0%';
         $('resCard').style.display = 'none';
 
-        log(`Upload ke ${S.owner}/${S.repo} (branch: ${branch})`, 'info');
+        log(`Memulai upload ke ${S.owner}/${S.repo} (branch: ${branch})`, 'info');
 
         try {
             // 1. Cek/dapatkan branch SHA
             log(`Mengecek branch "${branch}"...`, 'info');
             let bSha = null;
             const br = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/branches/${encodeURIComponent(branch)}`, {
-                headers: { 'Authorization': `Bearer ${S.token}` }, signal: sig
+                headers: { 'Authorization': `Bearer ${token}` }, signal: sig
             });
+            
             if (br.ok) {
                 const bd = await br.json();
                 bSha = bd.commit.sha;
-                log(`Branch "${branch}" ditemukan (${bSha.substring(0,7)})`, 'ok');
+                log(`Branch "${branch}" ditemukan (SHA: ${bSha.substring(0,7)})`, 'ok');
             } else if (br.status === 404) {
                 log(`Branch "${branch}" tidak ada, membuat baru...`, 'warn');
                 const rr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}`, {
-                    headers: { 'Authorization': `Bearer ${S.token}` }, signal: sig
+                    headers: { 'Authorization': `Bearer ${token}` }, signal: sig
                 });
-                if (!rr.ok) throw new Error(`Tidak akses repo: ${rr.status}`);
+                if (!rr.ok) throw new Error(`Tidak bisa mengakses repo (Status: ${rr.status})`);
                 const rd = await rr.json();
+                
                 const dbr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/branches/${encodeURIComponent(rd.default_branch)}`, {
-                    headers: { 'Authorization': `Bearer ${S.token}` }, signal: sig
+                    headers: { 'Authorization': `Bearer ${token}` }, signal: sig
                 });
-                if (!dbr.ok) throw new Error('Gagal dapat default branch.');
+                if (!dbr.ok) throw new Error('Gagal mendapatkan default branch.');
                 bSha = (await dbr.json()).commit.sha;
 
                 const cr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/refs`, {
                     method: 'POST',
-                    headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+                    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
                     body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: bSha }),
                     signal: sig
                 });
-                if (!cr.ok) throw new Error(`Gagal buat branch: ${cr.status}`);
-                log(`Branch "${branch}" dibuat.`, 'ok');
+                if (!cr.ok) throw new Error('Gagal membuat branch baru.');
+                log(`Branch "${branch}" berhasil dibuat.`, 'ok');
             } else {
-                throw new Error(`Gagal cek branch: ${br.status}`);
+                throw new Error(`Gagal mengecek branch (Status: ${br.status})`);
             }
 
-            // 2. Upload blob paralel
+            // 2. Upload File Satu per Satu (Chain Committing)
+            let currentSha = bSha;
             const total = S.entries.length;
-            let done = 0, okC = 0, failC = 0;
-            const fails = [];
-            const blobs = [];
-            const queue = [...S.entries];
+            let successCount = 0;
+            let failCount = 0;
+            const failedFiles = [];
 
-            const upProg = (detail) => {
-                done++;
-                $('progBar').style.width = Math.round((done/total)*100) + '%';
-                $('progTxt').textContent = `${done} / ${total}`;
-                $('progDet').textContent = detail || '';
-            };
+            for (let i = 0; i < total; i++) {
+                if (sig.aborted) throw new DOMException('Upload dibatalkan.', 'AbortError');
 
-            log(`Mengupload ${total} blob...`, 'info');
+                const entry = S.entries[i];
+                const filePath = tp ? `${tp}/${entry.path}` : entry.path;
+                const b64 = ab2b64(entry.content);
 
-            async function worker() {
-                while (queue.length > 0) {
-                    if (sig.aborted) throw new DOMException('Aborted','AbortError');
-                    const e = queue.shift();
-                    const fp = tp ? `${tp}/${e.path}` : e.path;
-                    try {
-                        const b64 = ab2b64(e.content);
-                        const r = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/blobs`, {
-                            method: 'POST',
-                            headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ content: b64, encoding: 'base64' }),
-                            signal: sig
-                        });
-                        if (!r.ok) { const d = await r.json().catch(()=>({})); throw new Error(d.message || `HTTP ${r.status}`); }
-                        const d = await r.json();
-                        blobs.push({ path: fp, sha: d.sha, mode: '100644', type: 'blob' });
-                        okC++; upProg(fp);
-                        log(`  [ok] ${fp}`, 'ok');
-                    } catch(err) {
-                        if (err.name === 'AbortError') throw err;
-                        failC++; fails.push({ path: fp, error: err.message });
-                        upProg(`GAGAL: ${fp}`);
-                        log(`  [gagal] ${fp}: ${err.message}`, 'err');
-                    }
-                }
-            }
-
-            const wks = [];
-            for (let i = 0; i < Math.min(6, total); i++) wks.push(worker());
-            await Promise.all(wks);
-            if (sig.aborted) throw new DOMException('Aborted','AbortError');
-
-            if (!blobs.length) throw new Error('Tidak ada blob berhasil diupload.');
-
-            // 3. Tree
-            log(`Membuat tree (${blobs.length} file)...`, 'info');
-            let treeSha = null;
-            const batches = [];
-            for (let i = 0; i < blobs.length; i += 100000) batches.push(blobs.slice(i, i+100000));
-
-            for (let b = 0; b < batches.length; b++) {
-                const tr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/trees`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ base_tree: treeSha || undefined, tree: batches[b] }),
+                const upRes = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/contents/${encodeURIComponent(filePath)}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: `${cm} (${i + 1}/${total})`,
+                        content: b64,
+                        branch: branch,
+                        sha: currentSha 
+                    }),
                     signal: sig
                 });
-                if (!tr.ok) { const d = await tr.json().catch(()=>({})); throw new Error(`Gagal buat tree: ${d.message || tr.status}`); }
-                treeSha = (await tr.json()).sha;
+
+                if (upRes.ok) {
+                    const upData = await upRes.json();
+                    currentSha = upData.commit.sha; 
+                    successCount++;
+                    log(`[${successCount}/${total}] OK: ${filePath}`, 'ok');
+                } else {
+                    failCount++;
+                    const errData = await upRes.json().catch(() => ({}));
+                    log(`[${i+1}/${total}] GAGAL: ${filePath} - ${errData.message || upRes.status}`, 'err');
+                    failedFiles.push(filePath);
+                    
+                    if (upRes.status === 409 || upRes.status === 404) {
+                        log('Menghentikan upload karena ketidaksesuaian SHA branch.', 'err');
+                        break; 
+                    }
+                }
+
+                const pct = Math.round(((i + 1) / total) * 100);
+                $('progBar').style.width = pct + '%';
+                $('progTxt').textContent = `${i + 1} / ${total}`;
+                $('progDet').textContent = filePath;
+
+                if (i % 3 === 0) await new Promise(r => setTimeout(r, 0));
             }
-            log(`Tree: ${treeSha.substring(0,7)}`, 'ok');
 
-            // 4. Commit
-            log('Membuat commit...', 'info');
-            const cmr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/commits`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: cm, tree: treeSha, parents: [bSha] }),
-                signal: sig
-            });
-            if (!cmr.ok) { const d = await cmr.json().catch(()=>({})); throw new Error(`Gagal commit: ${d.message || cmr.status}`); }
-            const cd = await cmr.json();
-            log(`Commit: ${cd.sha.substring(0,7)}`, 'ok');
-
-            // 5. Update ref
-            log(`Update ref refs/heads/${branch}...`, 'info');
-            const rr = await fetch(`https://api.github.com/repos/${S.owner}/${S.repo}/git/refs/heads/${encodeURIComponent(branch)}`, {
-                method: 'PATCH',
-                headers: { 'Authorization': `Bearer ${S.token}`, 'Accept': 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
-                body: JSON.stringify({ sha: cd.sha }),
-                signal: sig
-            });
-            if (!rr.ok) { const d = await rr.json().catch(()=>({})); throw new Error(`Gagal update ref: ${d.message || rr.status}`); }
-
-            log(`=== SELESAI === ${okC} ok, ${failC} gagal`, 'ok');
-
-            // 6. Tampilkan hasil
-            const repoUrl = `https://github.com/${S.owner}/${S.repo}`;
-            const cmUrl = `${repoUrl}/commit/${cd.sha}`;
-            const treeUrl = `${repoUrl}/tree/${branch}${tp ? '/'+tp : ''}`;
-
-            $('resCard').style.display = 'block';
-            let rh = `<div style="display:grid;gap:9px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);border-radius:8px;">
-                    <span style="font-size:12.5px;color:var(--muted);">Berhasil</span>
-                    <span class="badge badge-ok">${okC} file</span></div>`;
-            if (failC > 0) {
-                rh += `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.1);border-radius:8px;">
-                    <span style="font-size:12.5px;color:var(--danger);">Gagal</span>
-                    <span class="badge badge-err">${failC}</span></div>
-                    <div style="max-height:80px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--danger);padding:8px 12px;background:var(--bg);border-radius:8px;">
-                        ${fails.map(f=>`${esc(f.path)}: ${esc(f.error)}`).join('<br>')}</div>`;
+            // 3. Tampilkan Hasil Akhir
+            const rc = $('resCard'); rc.style.display = 'block';
+            let resHtml = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+                <div class="stat-c"><div class="v" style="color:var(--accent);">${successCount}</div><div class="l">Berhasil</div></div>
+                <div class="stat-c"><div class="v" style="color:${failCount > 0 ? 'var(--danger)' : 'var(--muted)'};">${failCount}</div><div class="l">Gagal</div></div>
+            </div>`;
+            
+            if (failCount > 0) {
+                resHtml += `<div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.15);border-radius:8px;padding:10px 14px;margin-bottom:12px;">
+                    <p style="font-size:12px;color:var(--danger);font-weight:600;margin-bottom:6px;">File Gagal:</p>
+                    <div style="max-height:100px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">
+                        ${failedFiles.map(f => `<div>${esc(f)}</div>`).join('')}
+                    </div>
+                </div>`;
             }
-            rh += `<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:3px;">
-                <a href="${cmUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="font-size:11.5px;padding:7px 13px;width:auto;">
-                    <i class="fa-solid fa-code-commit"></i> Commit</a>
-                <a href="${treeUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="font-size:11.5px;padding:7px 13px;width:auto;">
-                    <i class="fa-solid fa-folder-open"></i> Lihat File</a>
-                <a href="${repoUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="font-size:11.5px;padding:7px 13px;width:auto;">
-                    <i class="fa-brands fa-github"></i> Repo</a></div>
-                <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);padding:8px 12px;background:var(--bg);border-radius:8px;word-break:break-all;">
-                    SHA: ${cd.sha}</div></div>`;
-            $('resCt').innerHTML = rh;
 
-            badge('Selesai', 'ok');
-            toast(`${okC} file berhasil diupload ke GitHub!`, 'success');
+            const repoUrl = `https://github.com/${S.owner}/${S.repo}/tree/${encodeURIComponent(branch)}`;
+            resHtml += `<a href="${repoUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="text-align:center;width:100%;">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Lihat di GitHub
+            </a>`;
+            
+            $('resCt').innerHTML = resHtml;
+
+            if (failCount === 0) {
+                $('progBar').style.width = '100%';
+                $('progTxt').textContent = 'Selesai';
+                $('progDet').textContent = 'Semua file berhasil diupload';
+                badge('Upload selesai', 'ok');
+                log(`Upload selesai! ${successCount} file berhasil.`, 'ok');
+                toast('Semua file berhasil diupload!', 'success');
+            } else {
+                badge('Selesai dengan error', 'err');
+                log(`Upload selesai dengan ${failCount} kegagalan.`, 'warn');
+                toast('Beberapa file gagal diupload.', 'warn');
+            }
 
         } catch(e) {
             if (e.name === 'AbortError') {
-                log('Dibatalkan.', 'warn'); toast('Upload dibatalkan.', 'warn'); badge('Dibatalkan', 'warn');
+                log('Upload dibatalkan oleh pengguna.', 'warn');
+                toast('Upload dibatalkan.', 'warn');
+                badge('Dibatalkan', 'warn');
             } else {
-                log(`ERROR: ${e.message}`, 'err'); toast(`Gagal: ${e.message}`, 'error'); badge('Gagal', 'err');
+                log(`Error upload: ${e.message}`, 'err');
+                toast(`Gagal upload: ${e.message}`, 'error');
+                badge('Upload gagal', 'err');
             }
         } finally {
-            S.busy = false; S.ac = null;
+            S.busy = false;
+            const canBtn = document.getElementById('canBtn');
+            if (canBtn) canBtn.remove();
+            
             ub.disabled = false;
             ub.innerHTML = '<i class="fa-solid fa-rocket"></i> Upload ke GitHub';
-            const c = $('canBtn'); if (c) c.remove();
+            $('extBtn').disabled = S.extracted; 
             updB();
         }
     }
 
     // ================================================================
-    // Clear log
+    // Clear Log & Init
     // ================================================================
-    $('clrLog').onclick = () => { $('logBox').innerHTML = '<div class="log-dim">[sistem] Log dibersihkan.</div>'; };
+    $('clrLog').onclick = () => {
+        $('logBox').innerHTML = '<div class="log-dim">[sistem] Log dihapus.</div>';
+    };
 
-    // ================================================================
-    // Init
-    // ================================================================
-    step(1);
     updB();
     </script>
 </body>
